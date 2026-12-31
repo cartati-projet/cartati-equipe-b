@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:switch;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+eureka:
+  client:
+    enabled: false
+bankati:
+  jwt:
+    secret: test-secret-test-secret-test-secret-test
+switch:
+  internal-token: test-token
+  hmac-key: test-hmac-test-hmac-test-hmac-test-hmac
+  vault-key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+  wallet:
+    token-ttl: P365D
+  jobs:
+    enabled: false
+  publisher:
+    enabled: false
+management:
+  health:
+    rabbit:
+      enabled: false

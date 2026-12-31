@@ -1,0 +1,23 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:clearing;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+eureka:
+  client:
+    enabled: false
+bankati:
+  jwt:
+    secret: test-secret-test-secret-test-secret-test
+clearing:
+  internal-token: test-token
+  switch-url: http://localhost:1
+  reconciliation-url: http://localhost:1
+management:
+  health:
+    rabbit:
+      enabled: false
