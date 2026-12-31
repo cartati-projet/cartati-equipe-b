@@ -105,7 +105,7 @@ public class HttpIssuerGateway implements IssuerGateway {
             throw new IssuerException(Kind.REJECTED, e.getStatusCode().value());
         } catch (ResourceAccessException e) {
             throw new IssuerException(neverSent(e.getCause()) ? Kind.NOT_SENT : Kind.UNKNOWN_OUTCOME);
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException | IllegalArgumentException e) {
             // Aucune instance de l'émetteur connue d'Eureka : rien n'est parti.
             throw new IssuerException(Kind.NOT_SENT);
         } catch (RestClientException e) {
