@@ -1,0 +1,10 @@
+# À ajouter sous spring.cloud.gateway.routes dans la gateway commune (référents DevOps).
+        # Équipe B : mode panne et journal (/internal n'est jamais routé), lots de compensation.
+        - id: switch-admin
+          uri: lb://switch-service
+          predicates:
+            - Path=/api/switch/admin/**
+        - id: clearing-service
+          uri: lb://clearing-service
+          predicates:
+            - Path=/api/clearing/**
