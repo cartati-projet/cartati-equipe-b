@@ -1,0 +1,92 @@
+# Équipe B en local : PostgreSQL, RabbitMQ, Eureka et nos deux services.
+#   cp .env.example .env   (puis remplir)   &&   docker compose up -d --build
+# La gateway, user-service et les services des autres équipes sont dans leurs dépôts. Sans émetteur,
+# tout paiement est refusé avec BANQUE_INDISPONIBLE.
+
+x-service-env: &common-env
+  # Dans Docker, un service s'enregistre dans Eureka avec son adresse IP (pas un nom d'hôte que personne ne résout).
+  EUREKA_URL: http://discovery-service:8761/eureka
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  DB_USERNAME: ${DB_USERNAME:?DB_USERNAME doit être défini dans .env}
+  DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans .env}
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: switch_db
+      POSTGRES_USER: ${DB_USERNAME:?DB_USERNAME doit être défini dans .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Crée clearing_db au premier démarrage du volume
+      - ./infra/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d switch_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  discovery-service:
+    image: ${IMAGE_PREFIX:-cartati-equipe-b}/discovery-service:${TAG:-local}
+    build: { context: ., dockerfile: discovery-service/Dockerfile }
+    ports:
+      - "127.0.0.1:8761:8761"
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:?RABBITMQ_USERNAME doit être défini dans .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD doit être défini dans .env}
+    ports:
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  switch-service:
+    image: ${IMAGE_PREFIX:-cartati-equipe-b}/switch-service:${TAG:-local}
+    build: { context: ., dockerfile: switch-service/Dockerfile }
+    restart: on-failure
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/switch_db
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET doit être défini dans .env}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN doit être défini dans .env}
+      SWITCH_HMAC_KEY: ${SWITCH_HMAC_KEY:?SWITCH_HMAC_KEY doit être défini dans .env}
+      SWITCH_VAULT_KEY: ${SWITCH_VAULT_KEY:?SWITCH_VAULT_KEY doit être défini dans .env}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      discovery-service: { condition: service_started }
+    ports:
+      - "127.0.0.1:8083:8083"
+
+  clearing-service:
+    image: ${IMAGE_PREFIX:-cartati-equipe-b}/clearing-service:${TAG:-local}
+    build: { context: ., dockerfile: clearing-service/Dockerfile }
+    restart: on-failure
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/clearing_db
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET doit être défini dans .env}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN doit être défini dans .env}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      discovery-service: { condition: service_started }
+    ports:
+      - "127.0.0.1:8086:8086"
+
+volumes:
+  postgres-data:
