@@ -1,0 +1,57 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: clearing-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/clearing_db}
+    username: ${DB_USERNAME:cardflow}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        default-requeue-rejected: false   # un message illisible ne boucle pas indéfiniment
+        retry:
+          enabled: true
+          max-attempts: 5
+          initial-interval: 1000
+          multiplier: 2
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+bankati:
+  jwt:
+    secret: ${JWT_SECRET}
+
+clearing:
+  internal-token: ${INTERNAL_API_TOKEN}
+  switch-url: ${SWITCH_SERVICE_URL:http://switch-service}
+  reconciliation-url: ${RECONCILIATION_SERVICE_URL:http://reconciliation-service}
+  # Tous les jours à 00:15 UTC, pour la veille.
+  cron: "0 15 0 * * *"
+
+logging:
+  pattern:
+    level: "%5p [corr=%X{correlationId:-} tx=%X{transactionId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus

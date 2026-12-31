@@ -1,0 +1,73 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: switch-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/switch_db}
+    username: ${DB_USERNAME:cardflow}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: simple
+  task:
+    scheduling:
+      pool:
+        size: 3   # la reprise ne doit pas attendre la publication
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+    serialization:
+      write-dates-as-timestamps: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+bankati:
+  jwt:
+    secret: ${JWT_SECRET}
+
+switch:
+  internal-token: ${INTERNAL_API_TOKEN}
+  # Sert à reconnaître une carte (anti-fraude, doublons) sans conserver son numéro. Au moins 32 caractères.
+  hmac-key: ${SWITCH_HMAC_KEY}
+  # Coffre des jetons de portefeuille : base64 de 32 octets. Générer avec : openssl rand -base64 32
+  vault-key: ${SWITCH_VAULT_KEY}
+  wallet:
+    token-ttl: P365D
+  issuer:
+    # Délais documentés : acquéreur -> switch 8 s ; switch -> émetteur 1 s (connexion) + 3 s (réponse).
+    connect-timeout: PT1S
+    read-timeout: PT3S
+  stale-in-flight: PT10S
+  otp-wait: PT10M
+  fraud:
+    max-per-window: 5
+    window: PT1M
+    max-amount-cents: 5000000
+    country-window: PT10M
+  jobs:
+    interval-ms: 1000
+  publisher:
+    interval-ms: 2000
+
+logging:
+  pattern:
+    level: "%5p [corr=%X{correlationId:-} tx=%X{transactionId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
