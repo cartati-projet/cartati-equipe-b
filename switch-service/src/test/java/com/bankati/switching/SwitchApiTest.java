@@ -101,6 +101,17 @@ class SwitchApiTest {
     }
 
     @Test
+    void absentIssuerIsARefusal() throws Exception {
+        UUID id = UUID.randomUUID();
+        mvc.perform(post("/internal/authorizations").header("X-Internal-Token", "test-token")
+                        .header("X-Transaction-Id", id).header("Idempotency-Key", id)
+                        .contentType(MediaType.APPLICATION_JSON).content(body(id, "4000000000000002")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REFUSEE"))
+                .andExpect(jsonPath("$.declineCode").value("BANQUE_INDISPONIBLE"));
+    }
+
+    @Test
     void faultModeIsClosedWithoutAdminToken() throws Exception {
         mvc.perform(get("/api/switch/admin/fault-mode")).andExpect(status().isUnauthorized());
     }

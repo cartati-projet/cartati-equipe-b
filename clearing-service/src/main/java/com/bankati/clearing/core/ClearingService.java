@@ -86,7 +86,7 @@ public class ClearingService {
             if (fromSwitch != null) {
                 fromSwitch.forEach(this::record);
             }
-        } catch (RestClientException | IllegalStateException e) {
+        } catch (RestClientException | IllegalStateException | IllegalArgumentException e) {
             log.warn("Rattrapage impossible, le lot utilise les événements reçus : {}", e.getClass().getSimpleName());
         }
     }
@@ -113,7 +113,7 @@ public class ClearingService {
                     .toBodilessEntity();
             batch.sent(clock.instant());
             log.info("Lot {} envoyé : {} lignes", batch.getBatchId(), batch.getItemCount());
-        } catch (RestClientException | IllegalStateException e) {
+        } catch (RestClientException | IllegalStateException | IllegalArgumentException e) {
             batch.failed(e.getClass().getSimpleName());
             log.warn("Envoi du lot {} impossible : {}", batch.getBatchId(), e.getClass().getSimpleName());
         }
